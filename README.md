@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/logo.png" alt="Vitrunda logo" width="230">
+</p>
+
 # Vitrunda
 
 **A lightweight liquid-glass hidden desktop for Windows · 面向 Windows 的轻量级液态玻璃隐藏桌面**
