@@ -2,9 +2,9 @@
 
 **A lightweight liquid-glass hidden desktop for Windows · 面向 Windows 的轻量级液态玻璃隐藏桌面**
 
-Vitrunda is an experimental Windows desktop layer built around one idea: **the wallpaper should own the desktop until you deliberately summon your workspace**.
+Vitrunda hides a desktop workspace behind a Windows hot corner. Click the upper-right corner to open it; click again or press Esc to hide it.
 
-Vitrunda 是一个面向 Windows 的轻量级隐藏桌面工具。它的核心目标很简单：**平时让桌面只展示壁纸，需要时再从屏幕角落召唤出完整工作空间。**
+Windows 隐藏式桌面工具。点击屏幕右上角展开工作区，再次点击或按 Esc 收起。
 
 ## Download · 下载
 
@@ -21,7 +21,7 @@ The current public build is **v0.1.0-preview.1** and is published as a GitHub Pr
 >
 > 预览版本主要用于交互与渲染链路验证。目前代码中已经接入 Direct3D 11 初始化，但 DirectComposition/HLSL 液态玻璃渲染器仍在开发中。
 
-## Concept · 核心交互
+## Controls · 操作
 
 1. The normal desktop remains clean and unobstructed. / 默认桌面保持纯净，不常驻任何面板。
 2. Click the top-right hot corner. / 点击屏幕右上角热区。
