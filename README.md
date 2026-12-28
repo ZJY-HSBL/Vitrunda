@@ -4,8 +4,6 @@
 
 # Vitrunda
 
-**A lightweight liquid-glass hidden desktop for Windows · 面向 Windows 的轻量级液态玻璃隐藏桌面**
-
 Vitrunda hides a desktop workspace behind a Windows hot corner. Click the upper-right corner to open it; click again or press Esc to hide it.
 
 Windows 隐藏式桌面工具。点击屏幕右上角展开工作区，再次点击或按 Esc 收起。
@@ -27,16 +25,15 @@ The current public build is **v0.1.0-preview.1** and is published as a GitHub Pr
 
 ## Controls · 操作
 
-1. The normal desktop remains clean and unobstructed. / 默认桌面保持纯净，不常驻任何面板。
-2. Click the top-right hot corner. / 点击屏幕右上角热区。
-3. A glass layer expands from the corner and fills the desktop with a fluid animation. / 液态玻璃层从右上角流动展开并铺满桌面。
-4. Click the same corner again, or press `Esc`, to retract it. / 再次点击右上角或按 `Esc`，界面沿原路径收回。
+Click the top-right corner to open the glass overlay; click it again or press `Esc` to close it.
+
+点击屏幕右上角展开玻璃覆盖层，再次点击或按 `Esc` 收回。
 
 ## v0.1 Prototype
 
-The first milestone intentionally focuses on the interaction itself rather than file-management features.
+The current build is an interaction prototype; it does not yet include desktop file management.
 
-当前 `v0.1` 原型刻意只验证最核心的体验，不提前堆叠文件管理功能：
+当前版本为交互原型，尚未实现桌面文件管理。
 
 - Invisible top-right hot corner / 无视觉干扰的右上角热区
 - Native borderless overlay / Windows 原生无边框覆盖层
@@ -117,10 +114,6 @@ target\release\vitrunda.exe
 `v0.3` — HLSL refraction + dynamic edge highlight + liquid mask  
 `v0.4` — desktop items, shortcuts and free layout  
 `v0.5` — settings UI, multi-monitor and appearance profiles
-
-The project deliberately grows from a working minimal product. Features that increase background cost without improving the core interaction will not be added by default.
-
-项目坚持从最小可运行版本逐层扩展。任何会显著增加常驻资源占用、却不能改善核心交互的功能，都不会默认加入。
 
 ## License
 
