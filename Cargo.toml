@@ -2,7 +2,7 @@
 name = "vitrunda"
 version = "0.1.0"
 edition = "2021"
-description = "A lightweight liquid-glass hidden desktop for Windows"
+description = "Windows hot-corner desktop overlay prototype"
 license = "MIT"
 repository = "https://github.com/ZJY-HSBL/Vitrunda"
 
