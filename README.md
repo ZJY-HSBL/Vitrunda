@@ -10,44 +10,33 @@ Windows 隐藏式桌面工具。点击屏幕右上角展开工作区，再次点
 
 ## Download · 下载
 
-The current public build is **v0.1.0-preview.1** and is published as a GitHub Pre-release.
+The current public build is **v0.2.0-preview.1** and is published as a GitHub Pre-release.
 
-当前公开构建版本为 **v0.1.0-preview.1**，以 GitHub Pre-release 形式发布。
+当前公开构建版本为 **v0.2.0-preview.1**，以 GitHub Pre-release 形式发布。
 
-- [Vitrunda.exe](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.1.0-preview.1/Vitrunda.exe)
-- [Vitrunda-windows-x64.zip](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.1.0-preview.1/Vitrunda-windows-x64.zip)
-- [SHA256SUMS.txt](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.1.0-preview.1/SHA256SUMS.txt)
+- [Vitrunda.exe](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.1/Vitrunda.exe)
+- [Vitrunda-windows-x64.zip](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.1/Vitrunda-windows-x64.zip)
+- [SHA256SUMS.txt](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.1/SHA256SUMS.txt)
 - [All Releases](https://github.com/ZJY-HSBL/Vitrunda/releases)
 
-> Preview builds are intended for interaction and rendering validation. The Direct3D 11 backend is now initialized in the codebase, but the DirectComposition/HLSL liquid renderer is still under development.
->
-> 预览版本主要用于交互与渲染链路验证。目前代码中已经接入 Direct3D 11 初始化，但 DirectComposition/HLSL 液态玻璃渲染器仍在开发中。
+## Quick start · 快速使用
 
-## Controls · 操作
+Launch Vitrunda to hide native desktop icons. Click the top-right corner to reveal the workspace. Right-click the corner and choose the last menu item to exit and restore Windows icons.
 
-Click the top-right corner to open the glass overlay; click it again or press `Esc` to close it.
+[本次更新](docs/releases/v0.2.0-preview.1.md) 支持 Windows 10 / 11 x64 的主屏工作区。请先退出旧版，再运行新的 Vitrunda.exe。
 
-点击屏幕右上角展开玻璃覆盖层，再次点击或按 `Esc` 收回。
+| 操作 | 效果 |
+| --- | --- |
+| 启动 | 原生桌面图标暂时隐藏，保留壁纸和任务栏 |
+| 单击屏幕右上角 | 展开或收起玻璃层 |
+| 按 Esc | 收起玻璃层，程序继续运行 |
+| 双击或右键图标 | 打开真实项目或调用系统菜单，文件操作会影响原文件 |
+| 拖动图标 | 松开后保存到 `%LOCALAPPDATA%\Vitrunda\layout.json`，不写入 Windows 桌面坐标 |
+| 右键空白处或右上角 | 刷新、恢复原始排列，或退出并恢复桌面 |
 
-## v0.1 Prototype
+玻璃层在展开前读取一次主屏工作区画面，包含当时可见的窗口。背景样本只保留在本机内存中，收起后释放。完全展开后，底座之间的区域直接透出动态壁纸或下层窗口。底座内部的折射在下次展开时更新。GPU 不可用时自动切换到透明图标和窗口裁剪动画。
 
-The current build is an interaction prototype; it does not yet include desktop file management.
-
-当前版本为交互原型，尚未实现桌面文件管理。
-
-- Invisible top-right hot corner / 无视觉干扰的右上角热区
-- Native borderless overlay / Windows 原生无边框覆盖层
-- Fluid corner expansion / 从右上角向左下角流动展开
-- Damped easing and subtle overshoot / 阻尼式缓动与轻微回弹
-- Native blur + translucent glass tint / 原生模糊与半透明玻璃底色
-- Reverse retract animation / 反向吸回动画
-- `Esc` to close / `Esc` 收回
-- JSON configuration / JSON 配置
-- Per-user autostart support / 当前用户级开机自启动
-
-> The current prototype uses native DWM blur and geometry morphing. True refraction, dynamic highlights, and shader-based liquid edges belong to the next rendering milestone.
->
-> 当前原型采用 DWM 模糊与几何形变完成第一阶段视觉验证。真正的背景折射、动态高光和 Shader 液态边缘将在下一渲染阶段加入。
+开发说明见 [模块与生命周期](docs/ARCHITECTURE.md) 和 [液态玻璃渲染](docs/LIQUID_RENDERER.md)。
 
 ## Why native Windows · 为什么使用原生 Windows 技术
 
@@ -66,15 +55,15 @@ Vitrunda 需要长期常驻，因此优先考虑待机资源占用，而不是�
 
 ## Configuration · 配置
 
-On first launch, Vitrunda writes:
+On first launch Vitrunda creates the configuration file.
 
-首次启动后会生成：
+首次启动会创建以下配置文件。
 
 ```text
 %LOCALAPPDATA%\Vitrunda\config.json
 ```
 
-Default configuration:
+Default settings
 
 ```json
 {
@@ -86,34 +75,28 @@ Default configuration:
 }
 ```
 
+`glass_alpha` 调整玻璃底座和动画背景的混合强度，默认值为 214。图标和文字单独合成。修改配置后重启程序生效。
+
 Set `autostart` to `true` and launch Vitrunda once to register it under the current Windows user.
 
 将 `autostart` 修改为 `true` 并启动一次 Vitrunda，即可写入当前 Windows 用户的开机启动项。
 
 ## Build · 构建
 
-Requirements:
+Build environment
 
 - Windows 10/11
 - Rust stable
 
 ```powershell
-cargo build --release
+cargo build --locked --release
 ```
 
-The release binary will be located at:
+Release executable
 
 ```text
 target\release\vitrunda.exe
 ```
-
-## Roadmap · 路线
-
-`v0.1` — native hot corner + glass overlay + fluid geometry animation  
-`v0.2` — DirectComposition rendering path + spring animation engine  
-`v0.3` — HLSL refraction + dynamic edge highlight + liquid mask  
-`v0.4` — desktop items, shortcuts and free layout  
-`v0.5` — settings UI, multi-monitor and appearance profiles
 
 ## License
 

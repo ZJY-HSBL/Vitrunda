@@ -1,5 +1,9 @@
-#[cfg(windows)]
-pub mod gpu;
+mod autostart;
+mod desktop;
+mod render;
+mod window;
 
-#[cfg(windows)]
-pub mod windows;
+pub use window::run;
+pub fn watch() -> windows::core::Result<()> {
+    unsafe { desktop::watch() }
+}

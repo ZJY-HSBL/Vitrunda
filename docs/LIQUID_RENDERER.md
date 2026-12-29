@@ -1,51 +1,34 @@
-# Liquid Glass renderer — implementation contract
+# 液态玻璃渲染
 
-Vitrunda's native Win32 overlay is the working baseline. The next rendering backend must not replace it until a Windows GPU build and manual visual check succeed.
+[Renderer](../src/platform/render/mod.rs) 管理设备与回退路径。[Pipeline](../src/platform/render/gpu.rs) 接收纹理和几何数据，执行 Direct3D 11 计算着色器。输出按行读回内存位图，由 Win32 的 UpdateLayeredWindow 合成。当前版本会产生一次 GPU 到 CPU 的帧拷贝。
 
-## Rendering architecture
+## 输入与输出
 
-1. **Window host** — Win32 owns focus, hot-corner hit testing, monitor bounds, and lifecycle.
-2. **Composition surface** — Direct3D 11 renders into a DirectComposition-compatible swap chain. The swap chain uses premultiplied alpha so the shape can have transparent edges.
-3. **Liquid mask** — a pixel shader evaluates a signed-distance field (SDF) for a rounded, deformable expanding silhouette.
-4. **Glass material** — tint, edge normal estimation, and specular highlights are derived from the SDF. Background refraction is a separate optional pass, **not** something DWM blur or DirectComposition automatically provides.
-5. **Animation controller** — the same normalized progress drives both the fallback native geometry and GPU mask. Direction changes must preserve progress and preferably velocity.
+| 资源 | 内容 | 生命周期 |
+| --- | --- | --- |
+| t0 | 主屏工作区背景，包含展开前可见的窗口 | 每次从隐藏状态展开时读取一次 |
+| t1 | 图标与文字，采用预乘 Alpha | 图标或排列变化时重绘 |
+| t2 | 每个 4 × 4 像素块对应的底座中心，零值表示空白 | 随图标层更新 |
+| b0 | 分辨率、光标、进度、缩放、强度和对齐填充 | 每帧，合计 32 字节 |
+| u0 | 打包成 32 位整数的预乘 BGRA | 交给窗口合成 |
 
-## Shader contract
+[liquid.hlsl](../src/platform/render/liquid.hlsl) 以 16 × 16 线程组运行。修改参数布局时同时检查 Rust 的 `Parameters` 和 HLSL 的 `Frame`。修改底座大小时同步检查 [tiles.rs](../src/platform/render/tiles.rs) 的查找半径和 [layout.rs](../src/layout.rs) 的命中区域。
 
-The proposed constant buffer is:
+## 材质与动画
 
-```hlsl
-cbuffer LiquidParameters : register(b0)
-{
-    float2 resolution;
-    float2 origin;
-    float progress;
-    float timeSeconds;
-    float cornerRadius;
-    float edgeWidth;
-    float refractionStrength;
-    float glassOpacity;
-};
+- `expandSheet` 固定右上角，用带波动的圆角距离场决定可见范围。距离梯度控制边缘折射方向。
+- `refractTile` 在底座边缘偏移背景采样位置。红蓝通道的轻微错位表现色散。
+- `shadeTile` 根据鼠标位置计算高光和光泽。图标和文件名在最后一步合成，保持清晰。
+- `progress` 为 0 时输出完全透明，为 1 时，玻璃底座外只保留图标、文字与透明命中层，下方的动态壁纸可以直接透出。底座内的折射保留本次展开时采样的背景。失去 GPU 能力时改用 GDI 裁剪，不影响双击与独立布局。
+
+## 复现渲染预览
+
+预览使用合成条纹背景和当前桌面的真实图标及名称。默认不输出文件。以下命令会将两帧位图写入构建目录，分享前请检查文件名是否适合公开。
+
+```powershell
+$env:VITRUNDA_PREVIEW_DIR = (Resolve-Path target).Path
+cargo test --locked --release --bin vitrunda glass_frames -- --ignored
+Remove-Item Env:VITRUNDA_PREVIEW_DIR
 ```
 
-The liquid shader outputs **premultiplied RGBA**. Its mask must be exactly empty at progress 0 and cover the intended workspace at progress 1. The hotspot remains a separate input window above the visual overlay.
-
-## GPU implementation milestones
-
-- Create D3D11 device and composition swap chain on Windows.
-- Attach swap chain to DirectComposition visual and commit it.
-- Render a full-screen triangle with a simple alpha mask.
-- Replace alpha mask with an animated liquid SDF.
-- Add dynamic edge highlights and optional blur.
-- Add backdrop capture/refraction only after choosing a Windows-compatible, permission-conscious capture mechanism. Avoid constant screen capture while idle.
-
-## Acceptance tests
-
-- Window still opens and closes when GPU initialization fails (native fallback).
-- Reverse transitions do not jump in size or opacity.
-- No animation timer or GPU redraw while hidden.
-- Correct scaling on high-DPI monitors.
-- No blocking focus theft or permanent topmost full-screen window after closing.
-- Windows x64 CI builds; visual quality and resource use are validated on actual Windows hardware.
-
-The above is a design contract, not a claim that the DirectComposition/HLSL backend has already been implemented.
+检查 `target/opening.bmp` 的折射边缘及 `target/open.bmp` 的底座和标签。这个测试还会对比两个光标位置的像素输出。测试会逐像素比对底座范围外的图标层，检查完全展开后是否混入静态背景。它不会导出真实屏幕画面。
