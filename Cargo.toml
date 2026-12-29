@@ -1,6 +1,6 @@
 [package]
 name = "vitrunda"
-version = "0.2.0-preview.1"
+version = "0.2.0-preview.2"
 edition = "2021"
 description = "Windows hot-corner desktop with a liquid glass overlay"
 license = "MIT"
@@ -12,6 +12,8 @@ serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [
+    "Wdk_System_SystemServices",
+    "Win32_System_SystemInformation",
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",

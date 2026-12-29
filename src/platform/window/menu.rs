@@ -9,6 +9,7 @@ use windows::{
 pub enum Command {
     Toggle,
     Refresh,
+    ToggleLive,
     Reset,
     Quit,
 }
@@ -21,7 +22,7 @@ impl Drop for Menu {
     }
 }
 
-pub unsafe fn show(owner: HWND, opening: bool) -> Result<Option<Command>> {
+pub unsafe fn show(owner: HWND, opening: bool, live: bool) -> Result<Option<Command>> {
     let menu = Menu(CreatePopupMenu()?);
     let label = if opening {
         w!("展开桌面")
@@ -29,6 +30,13 @@ pub unsafe fn show(owner: HWND, opening: bool) -> Result<Option<Command>> {
         w!("收起桌面")
     };
     AppendMenuW(menu.0, MF_STRING, 1, label)?;
+    let checked = if live { MF_CHECKED } else { MF_UNCHECKED };
+    AppendMenuW(
+        menu.0,
+        MF_STRING | checked,
+        5,
+        w!("实时折射（截图时请关闭）"),
+    )?;
     AppendMenuW(menu.0, MF_STRING, 2, w!("刷新图标"))?;
     AppendMenuW(menu.0, MF_STRING, 3, w!("恢复原始排列"))?;
     AppendMenuW(menu.0, MF_SEPARATOR, 0, None)?;
@@ -50,6 +58,7 @@ pub unsafe fn show(owner: HWND, opening: bool) -> Result<Option<Command>> {
         2 => Some(Command::Refresh),
         3 => Some(Command::Reset),
         4 => Some(Command::Quit),
+        5 => Some(Command::ToggleLive),
         _ => None,
     })
 }

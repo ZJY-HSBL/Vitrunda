@@ -1,9 +1,10 @@
-//! Render lifetime: one device per application, one background per opening,
+//! Render lifetime: one device per application, one background texture per opening,
 //! one icon layer per layout change. Mouse movement only updates shader constants.
 mod bitmap;
 mod fallback;
 mod gpu;
 mod icons;
+mod live;
 #[cfg(test)]
 mod preview;
 mod tiles;
@@ -14,6 +15,7 @@ use crate::{
 };
 use bitmap::Bitmap;
 use gpu::{Frame, Pipeline};
+use live::LiveBackdrop;
 use tiles::Tiles;
 use windows::{
     core::Result,
@@ -24,6 +26,7 @@ use windows::{
 };
 
 struct Glass {
+    live: Option<LiveBackdrop>,
     frame: Frame,
     output: Bitmap,
 }
@@ -50,8 +53,8 @@ impl Renderer {
         Self { pipeline }
     }
 
-    /// Called only while the overlay and native icons are hidden. The sampled
-    /// background is overwritten by the first frame and never written to disk.
+    /// Seed the background before showing the overlay. During the opening
+    /// animation the shader reuses this sample until live updates start.
     pub fn open(&self, area: RECT, grid: Grid, items: &[Item]) -> Result<Scene> {
         let mut icons = icons::rasterize(items, grid)?;
         let glass = self.pipeline.as_ref().and_then(|pipeline| {
@@ -110,14 +113,45 @@ impl Glass {
         let mut output = Bitmap::new(grid.width, grid.height)?;
         output.capture(area)?;
         let frame = unsafe { pipeline.prepare(grid, output.pixels(), icons.pixels(), &tiles)? };
-        Ok(Self { frame, output })
+        Ok(Self {
+            frame,
+            output,
+            live: None,
+        })
     }
 }
 
 impl Scene {
+    pub fn start_live(&mut self, window: HWND) -> Result<()> {
+        if let Some(glass) = &mut self.glass {
+            if glass.live.is_none() {
+                glass.live = Some(LiveBackdrop::start(
+                    window,
+                    self.area,
+                    glass.frame.background()?,
+                )?);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn stop_live(&mut self) {
+        if let Some(glass) = &mut self.glass {
+            glass.live = None;
+        }
+    }
+
+    pub fn refresh_background(&mut self) -> Result<bool> {
+        match self.glass.as_mut().and_then(|glass| glass.live.as_mut()) {
+            Some(live) => live.refresh(),
+            None => Ok(false),
+        }
+    }
+
     pub fn is_liquid(&self) -> bool {
         self.glass.is_some()
     }
+
     pub fn reset_clip(&self, window: HWND) {
         unsafe {
             let _ = SetWindowRgn(window, None, false);

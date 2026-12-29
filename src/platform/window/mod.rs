@@ -25,6 +25,8 @@ use windows::{
 
 const ANIMATE: usize = 1;
 const HOVER: usize = 2;
+const LIVE: usize = 3;
+const LIVE_INTERVAL_MS: u32 = 33;
 const GPU_MARKER: windows::core::PCWSTR = w!("Vitrunda.LiquidGlass");
 
 pub fn run() -> Result<()> {
@@ -54,7 +56,9 @@ pub fn run() -> Result<()> {
         };
         app.windows.raise_corner()?;
         let guard = Guard::start()?;
-        app.run(guard.as_ref())
+        let result = app.run(guard.as_ref());
+        app.stop_live();
+        result
     }
 }
 
@@ -111,6 +115,7 @@ impl App {
             }
             WM_TIMER if msg.wParam.0 == ANIMATE => self.advance()?,
             WM_TIMER if msg.wParam.0 == HOVER => self.draw_hover()?,
+            WM_TIMER if msg.wParam.0 == LIVE => self.refresh_live()?,
             WM_MOUSEMOVE if !hot => self.queue_hover()?,
             WM_LBUTTONDOWN | WM_LBUTTONDBLCLK if hot => self.toggle()?,
             WM_LBUTTONDOWN => self.begin_drag(point),
@@ -158,6 +163,7 @@ impl App {
             self.windows.raise_corner()?;
         }
         if !opening {
+            self.stop_live();
             if self
                 .workspace
                 .as_mut()
@@ -188,6 +194,7 @@ impl App {
                 self.workspace = None;
             }
             Motion::Visible => {
+                self.sync_live();
                 if self.liquid() {
                     // Expose the backend actually presented to desktop integration tests.
                     let _ = SetPropW(
@@ -217,6 +224,58 @@ impl App {
         let cursor = Point(mouse.x - ws.area.left, mouse.y - ws.area.top);
         self.renderer
             .draw(&mut ws.scene, self.windows.overlay, progress, cursor)
+    }
+
+    unsafe fn sync_live(&mut self) {
+        self.stop_live();
+        if !self.config.live_refraction || self.motion != Motion::Visible || !self.liquid() {
+            return;
+        }
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        let window = self.windows.overlay;
+        let result = ws
+            .scene
+            .start_live(window)
+            .and_then(|()| timer(window, LIVE, LIVE_INTERVAL_MS));
+        if let Err(error) = result {
+            eprintln!("Using still glass: {error}");
+            self.stop_live();
+        }
+    }
+
+    unsafe fn stop_live(&mut self) {
+        let _ = KillTimer(self.windows.overlay, LIVE);
+        if let Some(ws) = &mut self.workspace {
+            ws.scene.stop_live();
+        }
+    }
+
+    unsafe fn refresh_live(&mut self) -> Result<()> {
+        // A queued tick may arrive after retraction or a renderer fallback.
+        if self.motion != Motion::Visible || !self.liquid() {
+            self.stop_live();
+            return Ok(());
+        }
+        if let Some(ws) = &mut self.workspace {
+            match ws.scene.refresh_background() {
+                Ok(true) => {
+                    // The live draw includes the latest pointer highlight.
+                    if self.hover_pending {
+                        let _ = KillTimer(self.windows.overlay, HOVER);
+                        self.hover_pending = false;
+                    }
+                    self.draw(1.)?;
+                }
+                Ok(false) => {}
+                Err(error) => {
+                    eprintln!("Live refresh stopped: {error}");
+                    self.stop_live();
+                }
+            }
+        }
+        Ok(())
     }
 
     unsafe fn queue_hover(&mut self) -> Result<()> {
@@ -284,9 +343,25 @@ impl App {
     }
 
     unsafe fn command(&mut self, owner: HWND) -> Result<()> {
-        match menu::show(owner, !self.motion.targets_visible())? {
+        match menu::show(
+            owner,
+            !self.motion.targets_visible(),
+            self.config.live_refraction,
+        )? {
             Some(Command::Toggle) => self.toggle()?,
             Some(Command::Refresh) => self.refresh()?,
+            Some(Command::ToggleLive) => {
+                self.config.live_refraction = !self.config.live_refraction;
+                self.sync_live();
+                if let Err(error) = self.config.save() {
+                    MessageBoxW(
+                        owner,
+                        &HSTRING::from(format!("设置仅本次生效，无法保存。{error}")),
+                        w!("Vitrunda"),
+                        MB_ICONWARNING,
+                    );
+                }
+            }
             Some(Command::Reset) => {
                 Desktop::reset()?;
                 self.refresh()?;

@@ -7,6 +7,7 @@ pub struct Config {
     pub hot_corner_size: i32,
     pub animation_ms: u64,
     pub glass_alpha: u8,
+    pub live_refraction: bool,
     pub autostart: bool,
     pub close_on_escape: bool,
 }
@@ -17,6 +18,7 @@ impl Default for Config {
             hot_corner_size: 14,
             animation_ms: 420,
             glass_alpha: 214,
+            live_refraction: true,
             autostart: false,
             close_on_escape: true,
         }
@@ -53,6 +55,20 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_config_enables_live_glass_and_respects_opt_out() {
+        let mut cfg: Config = serde_json::from_str(r#"{"glass_alpha":180}"#).unwrap();
+        assert!(cfg.live_refraction);
+        assert_eq!(cfg.glass_alpha, 180);
+        cfg.live_refraction = false;
+        let saved = serde_json::to_string(&cfg).unwrap();
+        assert!(
+            !serde_json::from_str::<Config>(&saved)
+                .unwrap()
+                .live_refraction
+        );
+    }
 
     #[test]
     fn defaults_are_safe() {

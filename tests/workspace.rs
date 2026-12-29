@@ -94,9 +94,17 @@ unsafe fn cycle(list: HWND, force_exit: bool) {
         IsWindowVisible(overlay).as_bool()
             && !GetPropW(overlay, w!("Vitrunda.LiquidGlass")).is_invalid()
     };
+    let affinity = || {
+        let mut flags = 0;
+        GetWindowDisplayAffinity(overlay, &mut flags).unwrap();
+        flags
+    };
     let click = || PostMessageW(hot, WM_LBUTTONDOWN, WPARAM(1), LPARAM(0)).unwrap();
     click();
     wait_until("GPU frame presented", glass_visible);
+    // Allow the live timer to run, then check the capture state on our test process.
+    std::thread::sleep(Duration::from_millis(250));
+    assert_eq!(affinity(), WDA_EXCLUDEFROMCAPTURE.0);
     assert!(!IsWindowVisible(list).as_bool());
     wait_until("corner still reachable above glass", || {
         WindowFromPoint(corner) == hot
@@ -106,10 +114,18 @@ unsafe fn cycle(list: HWND, force_exit: bool) {
         !IsWindowVisible(overlay).as_bool()
     });
     assert!(!IsWindowVisible(list).as_bool());
+    assert_eq!(affinity(), WDA_NONE.0);
+    wait_until("corner reachable after Escape", || {
+        WindowFromPoint(corner) == hot
+    });
 
     // Reopening needs a fresh background and a new GPU frame.
     click();
     wait_until("second opening", glass_visible);
+    wait_until("corner reachable on second opening", || {
+        WindowFromPoint(corner) == hot
+    });
+    assert_eq!(affinity(), WDA_EXCLUDEFROMCAPTURE.0);
     if force_exit {
         app.0.kill().unwrap();
     } else {
@@ -125,9 +141,11 @@ unsafe fn cycle(list: HWND, force_exit: bool) {
 }
 
 #[test]
-#[ignore = "Temporarily hides desktop icons. Requires D3D11 and the default Esc binding."]
+#[ignore = "Temporarily hides desktop icons. Requires D3D11, live refraction and the default Esc binding."]
 fn restore_layout() {
     unsafe {
+        // Match the app's physical coordinate space at fractional DPI scaling.
+        let _ = SetProcessDPIAware();
         let _ole = shell::Apartment::start().unwrap();
         let list = shell::list().unwrap();
         assert!(IsWindowVisible(list).as_bool());
@@ -169,6 +187,7 @@ fn restore_layout() {
 #[ignore = "Requires an interactive Windows desktop"]
 fn desktop_items() {
     unsafe {
+        let _ = SetProcessDPIAware();
         let _ole = shell::Apartment::start().unwrap();
         let h = shell::list().unwrap();
         let items = shell::read().unwrap();

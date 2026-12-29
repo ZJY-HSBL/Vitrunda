@@ -4,26 +4,28 @@
 
 # Vitrunda
 
-Vitrunda hides a desktop workspace behind a Windows hot corner. Click the upper-right corner to open it; click again or press Esc to hide it.
+Vitrunda hides a desktop workspace behind a Windows hot corner. Click the upper-right corner to open it. Click again or press Esc to hide it.
 
 Windows 隐藏式桌面工具。点击屏幕右上角展开工作区，再次点击或按 Esc 收起。
 
 ## Download · 下载
 
-The current public build is **v0.2.0-preview.1** and is published as a GitHub Pre-release.
+The current public build is **v0.2.0-preview.2** and is published as a GitHub Pre-release.
 
-当前公开构建版本为 **v0.2.0-preview.1**，以 GitHub Pre-release 形式发布。
+当前公开构建版本为 **v0.2.0-preview.2**，以 GitHub Pre-release 形式发布。
 
-- [Vitrunda.exe](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.1/Vitrunda.exe)
-- [Vitrunda-windows-x64.zip](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.1/Vitrunda-windows-x64.zip)
-- [SHA256SUMS.txt](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.1/SHA256SUMS.txt)
+- [Vitrunda.exe](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.2/Vitrunda.exe)
+- [Vitrunda-windows-x64.zip](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.2/Vitrunda-windows-x64.zip)
+- [SHA256SUMS.txt](https://github.com/ZJY-HSBL/Vitrunda/releases/download/v0.2.0-preview.2/SHA256SUMS.txt)
 - [All Releases](https://github.com/ZJY-HSBL/Vitrunda/releases)
 
 ## Quick start · 快速使用
 
 Launch Vitrunda to hide native desktop icons. Click the top-right corner to reveal the workspace. Right-click the corner and choose the last menu item to exit and restore Windows icons.
 
-[本次更新](docs/releases/v0.2.0-preview.1.md) 支持 Windows 10 / 11 x64 的主屏工作区。请先退出旧版，再运行新的 Vitrunda.exe。
+Live refraction follows the visible background while the workspace is open. Some screenshot and screen sharing tools will omit the glass and icons. To include them, right-click the corner and uncheck the second entry, **实时折射**.
+
+[本次更新](docs/releases/v0.2.0-preview.2.md) 支持 Windows 10 / 11 x64 的主屏工作区。请先退出旧版，再运行新的 Vitrunda.exe。
 
 | 操作 | 效果 |
 | --- | --- |
@@ -32,9 +34,13 @@ Launch Vitrunda to hide native desktop icons. Click the top-right corner to reve
 | 按 Esc | 收起玻璃层，程序继续运行 |
 | 双击或右键图标 | 打开真实项目或调用系统菜单，文件操作会影响原文件 |
 | 拖动图标 | 松开后保存到 `%LOCALAPPDATA%\Vitrunda\layout.json`，不写入 Windows 桌面坐标 |
-| 右键空白处或右上角 | 刷新、恢复原始排列，或退出并恢复桌面 |
+| 右键空白处或右上角 | 切换实时折射、刷新、恢复原始排列，或退出并恢复桌面 |
 
-玻璃层在展开前读取一次主屏工作区画面，包含当时可见的窗口。背景样本只保留在本机内存中，收起后释放。完全展开后，底座之间的区域直接透出动态壁纸或下层窗口。底座内部的折射在下次展开时更新。GPU 不可用时自动切换到透明图标和窗口裁剪动画。
+**实时折射默认开启。** 工作区完全展开后，图标底座会跟随动态壁纸或下层窗口更新，底座间的空白区域保持透明。背景画面仅在本机内存和显存中处理，收起时停止更新并释放采样资源。
+
+**截图或共享屏幕时**，部分工具会跳过玻璃层和图标，显示其下方的窗口。要让截图包含 Vitrunda，请右键屏幕右上角，取消勾选「实时折射（截图时请关闭）」。开关立即生效并保存。关闭后底座保留最近一帧，下次展开时重新采样。
+
+实时折射需要 Windows 10 版本 2004 或更高版本，详见 [Microsoft 的窗口采样说明](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity)。无法单独采样背景时会保留静态折射。Direct3D 11 不可用时会改用透明图标和裁剪动画。
 
 开发说明见 [模块与生命周期](docs/ARCHITECTURE.md) 和 [液态玻璃渲染](docs/LIQUID_RENDERER.md)。
 
@@ -70,12 +76,13 @@ Default settings
   "hot_corner_size": 14,
   "animation_ms": 420,
   "glass_alpha": 214,
+  "live_refraction": true,
   "autostart": false,
   "close_on_escape": true
 }
 ```
 
-`glass_alpha` 调整玻璃底座和动画背景的混合强度，默认值为 214。图标和文字单独合成。修改配置后重启程序生效。
+`glass_alpha` 调整玻璃底座和动画背景的混合强度，默认值为 214。图标和文字单独合成。手动编辑配置后重启程序生效。旧配置缺少 `live_refraction` 时默认启用实时折射。
 
 Set `autostart` to `true` and launch Vitrunda once to register it under the current Windows user.
 

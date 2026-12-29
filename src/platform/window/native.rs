@@ -48,6 +48,8 @@ impl Windows {
             instance,
             None,
         )?;
+        // Keep the corner above the glass even when the overlay is activated
+        // asynchronously or its display affinity changes.
         let hot = CreateWindowExW(
             style | WS_EX_NOACTIVATE,
             CLASS_NAME,
@@ -57,7 +59,7 @@ impl Windows {
             0,
             corner,
             corner,
-            None,
+            overlay,
             None,
             instance,
             None,

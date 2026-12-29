@@ -39,6 +39,14 @@ pub(super) struct Frame {
     uav: Option<ID3D11UnorderedAccessView>,
     readback: ID3D11Texture2D,
 }
+
+impl Frame {
+    pub(super) fn background(&self) -> Result<ID3D11Resource> {
+        let view = self.inputs[0].as_ref().ok_or_else(|| Error::from(E_FAIL))?;
+        unsafe { view.GetResource() }
+    }
+}
+
 unsafe fn compile() -> Result<ID3DBlob> {
     let code = include_bytes!("liquid.hlsl");
     let mut shader = None;
